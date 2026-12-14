@@ -1,0 +1,84 @@
+.affix-credit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  perspective: 320px;
+}
+
+.affix-credit-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transform-style: preserve-3d;
+  animation: affix-float-3d 4s ease-in-out infinite;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 7px rgba(249, 91, 31, 0.2));
+  transition: filter 180ms ease, transform 180ms ease;
+}
+
+.affix-credit-logo {
+  display: block;
+  width: 70px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.affix-credit-cursor {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  animation: affix-cursor-hint 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.affix-credit-cursor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: #070b12;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.affix-credit-link:hover .affix-credit-logo-wrap,
+.affix-credit-link:focus-visible .affix-credit-logo-wrap {
+  animation-play-state: paused;
+  transform: rotateX(8deg) rotateY(-10deg) translateY(-2px) scale(1.06);
+  filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 0 10px rgba(249, 91, 31, 0.38));
+}
+
+.affix-credit-link:focus-visible {
+  outline: 2px solid #f95b1f;
+  outline-offset: 5px;
+  border-radius: 3px;
+}
+
+@keyframes affix-float-3d {
+  0%, 100% { transform: rotateX(0deg) rotateY(-5deg) translateY(0); }
+  50% { transform: rotateX(5deg) rotateY(7deg) translateY(-2px); }
+}
+
+@keyframes affix-cursor-hint {
+  0%, 55%, 100% { transform: translate(4px, 4px) scale(0.9); opacity: 0.55; }
+  72% { transform: translate(0, 0) scale(1); opacity: 1; }
+  80% { transform: translate(0, 0) scale(0.82); opacity: 1; }
+  88% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .affix-credit-logo-wrap,
+  .affix-credit-cursor {
+    animation: none;
+  }
+}

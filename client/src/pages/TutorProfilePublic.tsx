@@ -1,34 +1,49 @@
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { useParams, useLocation } from "wouter";
-import { CheckCircle, Star, Clock, Globe, ArrowLeft, BookOpen, Calendar } from "lucide-react";
+import { CheckCircle, Star, Clock, Globe, ArrowLeft, BookOpen, Calendar, FileText, Download } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import LearnerNav from "@/components/LearnerNav";
+import { useEffect } from "react";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MOCK_REVIEWS = [
-  { name: "Sarah M.", rating: 5, text: "Excellent teacher! Very patient and knowledgeable.", date: "2 weeks ago" },
-  { name: "James K.", rating: 5, text: "My Swahili improved dramatically after just 4 sessions.", date: "1 month ago" },
-  { name: "Aisha R.", rating: 4, text: "Great sessions. Very structured and engaging approach.", date: "1 month ago" },
-];
+
 
 export default function TutorProfilePublic() {
   const { id } = useParams<{ id: string }>();
   const tutorId = parseInt(id || "0");
   const [, navigate] = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const getTutorQuery = trpc.tutors.getById.useQuery({ tutorId });
+  const reviewsQuery = trpc.reviews.getForTutor.useQuery({ tutorId });
+  const trackViewMutation = trpc.tutors.trackView.useMutation();
+
+  useEffect(() => {
+    if (isAuthenticated && user?.id !== tutorId) {
+      trackViewMutation.mutate({ tutorId });
+    }
+  }, [tutorId, isAuthenticated]);
+  const reviewData = reviewsQuery.data as any;
+  const realReviews = reviewData?.reviews || [];
+  const avgRating = reviewData?.average || 0;
+  const reviewCount = reviewData?.count || 0;
   const tutor = getTutorQuery.data as any;
   const profile = tutor?.profile;
+  const tutorName = tutor?.name ?? null;
   const availability = (tutor?.availability as any[]) || [];
   const activeAvailability = availability.filter((a: any) => a.isActive);
+  const tutorRate = parseFloat(profile?.hourlyRate || "20");
+  const hourlyRate = parseFloat((tutorRate * 1.20).toFixed(2));
+  const isLearner = user?.userType === "learner";
 
   let languages: string[] = [];
   try {
-    languages = profile?.languages ? JSON.parse(profile.languages) : ["Swahili"];
+    languages = profile?.languages ? JSON.parse(profile.languages) : [];
   } catch {
-    languages = ["Swahili"];
+    languages = [];
   }
 
   const handleBook = () => {
@@ -49,12 +64,40 @@ export default function TutorProfilePublic() {
 
   return (
     <div className="min-h-screen" style={{ background: "linear-gradient(135deg, #0a0f1e 0%, #0d1b2a 100%)", fontFamily: "'DM Sans', sans-serif" }}>
-      {/* Header */}
-      <div className="border-b border-white/10 px-6 py-4 flex items-center gap-4 sticky top-0 z-40 backdrop-blur-xl" style={{ background: "rgba(10,15,30,0.85)" }}>
-        <button onClick={() => navigate("/tutors")} className="text-white/50 hover:text-white transition-colors">
-          <ArrowLeft className="w-5 h-5" />
+      <SEO
+        title={tutorName ? `${tutorName} — Language Tutor` : "Language Tutor"}
+        description={profile?.bio ? profile.bio.slice(0, 155) : `Book a 1-on-1 session with ${tutorName || "this tutor"} on LinguaMarket. Verified native speaker starting at $${hourlyRate.toFixed(0)}/hr.`}
+        canonical={`https://linguamarket.org/tutor/${tutorId}`}
+        type="profile"
+        image={profile?.avatarUrl || "https://linguamarket.org/og-image.png"}
+        jsonLd={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            name: tutorName || "Verified language tutor",
+            description: profile?.bio || `Verified language tutor offering live 1-on-1 lessons on LinguaMarket.`,
+            image: profile?.avatarUrl || undefined,
+            url: `https://linguamarket.org/tutor/${tutorId}`,
+            knowsLanguage: languages,
+            hasOccupation: { "@type": "Occupation", name: "Online language tutor" },
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://linguamarket.org/" },
+              { "@type": "ListItem", position: 2, name: "Language tutors", item: "https://linguamarket.org/tutors" },
+              { "@type": "ListItem", position: 3, name: tutorName || "Tutor profile", item: `https://linguamarket.org/tutor/${tutorId}` },
+            ],
+          },
+        ]}
+      />
+      <LearnerNav />
+      {/* Back breadcrumb */}
+      <div className="px-6 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <button onClick={() => navigate("/tutors")} className="flex items-center gap-1.5 text-sm transition-colors" style={{ color: "rgba(255,255,255,0.4)" }}>
+          <ArrowLeft className="w-4 h-4" /> Back to tutors
         </button>
-        <span className="text-white font-medium">Tutor Profile</span>
       </div>
 
       <div className="container max-w-4xl py-8 px-4">
@@ -64,16 +107,16 @@ export default function TutorProfilePublic() {
             {/* Main Card */}
             <div className="rounded-2xl p-6 text-center" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-bold mx-auto mb-4" style={{ background: "linear-gradient(135deg, rgba(59,130,246,0.3), rgba(99,102,241,0.2))", color: "#60a5fa" }}>
-                T
+                {tutorName?.charAt(0).toUpperCase() || "T"}
               </div>
-              <h1 className="text-white font-bold text-xl">Tutor #{tutorId}</h1>
-              <p className="text-white/40 text-sm mt-1">Native Swahili Speaker</p>
+              <h1 className="text-white font-bold text-xl">{tutorName || "Language Tutor"}</h1>
+              <p className="text-white/40 text-sm mt-1">Verified Language Expert</p>
 
               <div className="flex items-center justify-center gap-1 mt-3">
                 {[1,2,3,4,5].map((i) => (
                   <Star key={i} className="w-4 h-4" fill={i <= 5 ? "#f59e0b" : "transparent"} style={{ color: "#f59e0b" }} />
                 ))}
-                <span className="text-white/50 text-xs ml-1">(4.9)</span>
+                <span className="text-white/50 text-xs ml-1">({avgRating > 0 ? avgRating.toFixed(1) : "New"})</span>
               </div>
 
               {profile?.isVerified && (
@@ -83,8 +126,8 @@ export default function TutorProfilePublic() {
               )}
 
               <div className="mt-4 pt-4 border-t border-white/10">
-                <p className="text-white text-2xl font-bold">KSh 100</p>
-                <p className="text-white/30 text-xs">per hour</p>
+                <p className="text-white text-2xl font-bold">${hourlyRate.toFixed(0)}/hr</p>
+                <p className="text-white/30 text-xs">USD per hour</p>
               </div>
             </div>
 
@@ -104,10 +147,22 @@ export default function TutorProfilePublic() {
               </div>
             </div>
 
-            {/* Book CTA */}
-            <Button onClick={handleBook} className="w-full py-4 text-base font-semibold" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", color: "white", border: "none" }}>
-              <Calendar className="mr-2 w-4 h-4" /> Book a Session
-            </Button>
+            {/* Book CTA — only for learners */}
+            {isLearner && (
+              <Button onClick={handleBook} className="w-full py-4 text-base font-semibold" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", color: "white", border: "none" }}>
+                <Calendar className="mr-2 w-4 h-4" /> Book a Session
+              </Button>
+            )}
+            {user?.userType === "tutor" && (
+              <Button onClick={() => navigate("/tutor/dashboard")} variant="outline" className="w-full py-4 text-base font-semibold text-white border-white/20 hover:bg-white/10">
+                Go to Dashboard
+              </Button>
+            )}
+            {!isAuthenticated && (
+              <Button onClick={() => navigate("/")} className="w-full py-4 text-base font-semibold" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", color: "white", border: "none" }}>
+                <Calendar className="mr-2 w-4 h-4" /> Sign in to Book
+              </Button>
+            )}
           </div>
 
           {/* Right: Details */}
@@ -116,7 +171,7 @@ export default function TutorProfilePublic() {
             <div className="rounded-2xl p-6" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <h2 className="text-white font-semibold mb-3">About</h2>
               <p className="text-white/50 text-sm leading-relaxed">
-                {profile?.bio || "Experienced Swahili tutor from Kenya with a passion for teaching. I specialize in conversational Swahili, grammar, and East African culture. My lessons are tailored to your learning style and goals — from beginner phrases to advanced fluency."}
+                {profile?.bio || "Experienced language tutor with a passion for teaching. My lessons are tailored to your learning style and goals — from beginner phrases to advanced fluency."}
               </p>
             </div>
 
@@ -129,7 +184,7 @@ export default function TutorProfilePublic() {
                     {lang}
                   </Badge>
                 ))}
-                {["Conversational", "Grammar", "Culture", "Business Swahili"].map((tag) => (
+                {["Conversational", "Grammar", "Culture", "Business Language"].map((tag) => (
                   <Badge key={tag} className="text-xs rounded-lg" style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.5)", border: "1px solid rgba(255,255,255,0.1)" }}>
                     {tag}
                   </Badge>
@@ -141,26 +196,42 @@ export default function TutorProfilePublic() {
             <div className="rounded-2xl p-6" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <h2 className="text-white font-semibold mb-4">Weekly Availability</h2>
               {activeAvailability.length === 0 ? (
-                <p className="text-white/30 text-sm">Availability not set yet</p>
+                <p className="text-white/30 text-sm">This tutor hasn't set their availability yet. Book a session and they'll confirm a time.</p>
               ) : (
-                <div className="space-y-2">
-                  {activeAvailability.map((slot: any) => (
-                    <div key={slot.id} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
-                      <span className="text-white/60 text-sm">{DAYS[slot.dayOfWeek]}</span>
-                      <span className="text-white text-sm">{slot.startTime} – {slot.endTime}</span>
-                    </div>
-                  ))}
+                <div className="space-y-1">
+                  {activeAvailability
+                    .slice()
+                    .sort((a: any, b: any) => a.dayOfWeek - b.dayOfWeek)
+                    .map((slot: any) => (
+                      <div key={slot.id} className="flex items-center justify-between py-2.5 border-b border-white/5 last:border-0">
+                        <span className="text-white/70 text-sm font-medium">{DAYS[slot.dayOfWeek]}</span>
+                        <span className="text-white text-sm">{slot.startTime} – {slot.endTime}</span>
+                      </div>
+                    ))}
                 </div>
               )}
-              {activeAvailability.length === 0 && (
-                <div className="space-y-2 mt-2">
-                  {["Monday", "Wednesday", "Friday", "Saturday"].map((day) => (
-                    <div key={day} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
-                      <span className="text-white/60 text-sm">{day}</span>
-                      <span className="text-white text-sm">09:00 – 17:00</span>
-                    </div>
-                  ))}
-                </div>
+            </div>
+
+            {/* CV / Resume */}
+            <div className="rounded-2xl p-6" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <h2 className="text-white font-semibold mb-3">CV / Resume</h2>
+              {profile?.cvUrl ? (
+                <a href={profile.cvUrl} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-4 rounded-xl transition-colors"
+                  style={{ background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", textDecoration: "none" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(59,130,246,0.14)")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "rgba(59,130,246,0.08)")}>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "rgba(59,130,246,0.15)" }}>
+                    <FileText className="w-4 h-4" style={{ color: "#60a5fa" }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white text-sm font-semibold">View / Download CV</p>
+                    <p className="text-white/35 text-xs mt-0.5 truncate">{profile.cvUrl.split("/").pop()?.replace(/^\d+_/, "")}</p>
+                  </div>
+                  <Download className="w-4 h-4 flex-shrink-0" style={{ color: "#60a5fa" }} />
+                </a>
+              ) : (
+                <p className="text-white/30 text-sm">This tutor hasn't uploaded a CV yet.</p>
               )}
             </div>
 
@@ -170,28 +241,26 @@ export default function TutorProfilePublic() {
                 <h2 className="text-white font-semibold">Reviews</h2>
                 <div className="flex items-center gap-1">
                   <Star className="w-4 h-4 fill-current" style={{ color: "#f59e0b" }} />
-                  <span className="text-white font-bold text-sm">4.9</span>
-                  <span className="text-white/30 text-sm">({MOCK_REVIEWS.length})</span>
+                  <span className="text-white font-bold text-sm">{avgRating > 0 ? avgRating.toFixed(1) : "New"}</span>
+                  <span className="text-white/30 text-sm">({reviewCount})</span>
                 </div>
               </div>
               <div className="space-y-4">
-                {MOCK_REVIEWS.map((review, idx) => (
+                {realReviews.length === 0 ? (<p className="text-white/30 text-sm">No reviews yet</p>) : realReviews.map((review: any, idx: number) => (
                   <div key={idx} className="pb-4 border-b border-white/5 last:border-0 last:pb-0">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: "rgba(59,130,246,0.2)", color: "#60a5fa" }}>
                           {review.name.charAt(0)}
                         </div>
-                        <span className="text-white text-sm font-medium">{review.name}</span>
+                        <span className="text-white text-sm font-medium">{review.learnerId ? `Learner #${review.learnerId}` : "Learner"}</span>
                       </div>
-                      <span className="text-white/25 text-xs">{review.date}</span>
+                      <span className="text-white/25 text-xs">{new Date(review.createdAt).toLocaleDateString()}</span>
                     </div>
                     <div className="flex gap-0.5 mb-1.5">
-                      {[1,2,3,4,5].map((i) => (
-                        <Star key={i} className="w-3 h-3" fill={i <= review.rating ? "#f59e0b" : "transparent"} style={{ color: "#f59e0b" }} />
-                      ))}
+                      {[1,2,3,4,5].map((i) => (<Star key={i} className="w-3 h-3" fill={i <= (review.rating||0) ? "#f59e0b" : "transparent"} style={{ color: "#f59e0b" }} />))}
                     </div>
-                    <p className="text-white/50 text-sm">{review.text}</p>
+                    <p className="text-white/50 text-sm">{review.comment || "No comment left."}</p>
                   </div>
                 ))}
               </div>

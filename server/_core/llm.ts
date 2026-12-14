@@ -57,6 +57,7 @@ export type ToolChoice =
 
 export type InvokeParams = {
   messages: Message[];
+  model?: string;
   tools?: Tool[];
   toolChoice?: ToolChoice;
   tool_choice?: ToolChoice;
@@ -215,10 +216,55 @@ const resolveApiUrl = () =>
     : "https://forge.manus.im/v1/chat/completions";
 
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
+  if (!ENV.forgeApiKey && !ENV.geminiApiKey) {
+    throw new Error("AI provider is not configured. Add GEMINI_API_KEY on the server.");
   }
 };
+
+function contentToText(content: Message["content"]) {
+  return ensureArray(content).map(part => typeof part === "string" ? part : part.type === "text" ? part.text : "").filter(Boolean).join("\n");
+}
+
+async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
+  const responseFormat = normalizeResponseFormat(params);
+  const system = params.messages.filter(message => message.role === "system").map(message => contentToText(message.content)).join("\n");
+  const contents = params.messages.filter(message => message.role !== "system").map(message => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: contentToText(message.content) }] }));
+  const generationConfig: Record<string, unknown> = { maxOutputTokens: Math.min(Math.max(params.maxTokens || params.max_tokens || 2048, 4096), 8192), temperature: 0.2 };
+  if (responseFormat?.type === "json_schema") {
+    generationConfig.responseMimeType = "application/json";
+    generationConfig.responseJsonSchema = responseFormat.json_schema.schema;
+  } else if (responseFormat?.type === "json_object") generationConfig.responseMimeType = "application/json";
+  const selectedModel = params.model || ENV.geminiModel;
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent`, {
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": ENV.geminiApiKey },
+    body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, generationConfig }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    if (response.status === 429) throw new Error("Gemini free-tier quota has been reached. Please try again later.");
+    throw new Error(`Gemini request failed (${response.status}): ${body.slice(0, 300)}`);
+  }
+  const data = await response.json() as any;
+  const text = data.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("") || "";
+  if (!text) throw new Error("Gemini returned no content. Please adjust the request and try again.");
+  return { id: `gemini-${Date.now()}`, created: Math.floor(Date.now() / 1000), model: selectedModel, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: data.candidates?.[0]?.finishReason || null }], usage: data.usageMetadata ? { prompt_tokens: data.usageMetadata.promptTokenCount || 0, completion_tokens: data.usageMetadata.candidatesTokenCount || 0, total_tokens: data.usageMetadata.totalTokenCount || 0 } : undefined };
+}
+
+export async function invokeGeminiAudio(prompt: string, base64Audio: string, mimeType: string, schema: Record<string, unknown>) {
+  assertApiKey();
+  if (!ENV.geminiApiKey) throw new Error("Audio analysis requires the Gemini provider.");
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ENV.geminiModel)}:generateContent`, {
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": ENV.geminiApiKey },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType, data: base64Audio } }] }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, temperature: 0.1, maxOutputTokens: 4096 } }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) { const body = await response.text(); throw new Error(response.status === 429 ? "Gemini quota reached. Try again later." : `Audio analysis failed (${response.status}): ${body.slice(0, 240)}`); }
+  const data = await response.json() as any;
+  const text = data.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("") || "";
+  if (!text) throw new Error("No speech could be analyzed. Try a clearer or longer recording.");
+  return JSON.parse(text);
+}
 
 const normalizeResponseFormat = ({
   responseFormat,
@@ -267,6 +313,7 @@ const normalizeResponseFormat = ({
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
+  if (ENV.geminiApiKey) return invokeGemini(params);
 
   const {
     messages,

@@ -1,0 +1,29 @@
+User-agent: *
+
+# Public pages — crawl freely
+Allow: /$
+Allow: /tutors
+Allow: /tutor/$
+Allow: /learn/
+Allow: /privacy
+Allow: /terms
+Allow: /support
+
+# Private / authenticated pages — do not index
+Disallow: /admin
+Disallow: /learner/dashboard
+Disallow: /learner/verification
+Disallow: /tutor/dashboard
+Disallow: /tutor/edit-profile
+Disallow: /tutor/registration-fee
+Disallow: /tutor/verification
+Disallow: /book-session/
+Disallow: /review/
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /role-selection
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /api/
+
+Sitemap: https://linguamarket.org/sitemap.xml

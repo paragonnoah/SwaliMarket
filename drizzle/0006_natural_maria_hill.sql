@@ -1,0 +1,1 @@
+ALTER TABLE `tutorProfiles` ADD `avatarUrl` varchar(500);

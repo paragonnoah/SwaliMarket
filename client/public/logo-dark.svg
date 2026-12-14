@@ -1,0 +1,12 @@
+<svg width="480" height="120" viewBox="0 0 480 120" xmlns="http://www.w3.org/2000/svg">
+  <rect width="480" height="120" rx="14" fill="#1C1C3A"/>
+  <circle cx="56" cy="60" r="36" fill="none" stroke="#6C63FF" stroke-width="2.5"/>
+  <ellipse cx="56" cy="60" rx="19" ry="36" fill="none" stroke="#6C63FF" stroke-width="2"/>
+  <line x1="20" y1="60" x2="92" y2="60" stroke="#6C63FF" stroke-width="1.8" opacity="0.7"/>
+  <path d="M23 43 Q56 36 89 43" fill="none" stroke="#6C63FF" stroke-width="1.4" opacity="0.5"/>
+  <path d="M23 77 Q56 84 89 77" fill="none" stroke="#6C63FF" stroke-width="1.4" opacity="0.5"/>
+  <circle cx="56" cy="60" r="5.5" fill="#6C63FF"/>
+  <circle cx="56" cy="60" r="2.5" fill="white"/>
+  <text x="113" y="67" font-family="'Segoe UI',system-ui,sans-serif" font-size="34" font-weight="700" fill="white" letter-spacing="-0.8">Lingua<tspan fill="#9D96FF">Market</tspan></text>
+  <text x="115" y="90" font-family="'Segoe UI',system-ui,sans-serif" font-size="11" font-weight="400" fill="rgba(255,255,255,0.4)" letter-spacing="3">LANGUAGE MARKETPLACE</text>
+</svg>

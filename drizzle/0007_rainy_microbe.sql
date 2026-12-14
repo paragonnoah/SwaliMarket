@@ -1,0 +1,1 @@
+ALTER TABLE `tutorProfiles` ADD `cvUrl` varchar(500);

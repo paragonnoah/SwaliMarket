@@ -1,0 +1,21 @@
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle (for social profile use) -->
+  <circle cx="100" cy="100" r="100" fill="#6C63FF"/>
+
+  <!-- Globe outer ring -->
+  <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <!-- Globe vertical oval -->
+  <ellipse cx="100" cy="100" rx="34" ry="62" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.2"/>
+  <!-- Equator -->
+  <line x1="38" y1="100" x2="162" y2="100" stroke="rgba(255,255,255,0.45)" stroke-width="2.2"/>
+  <!-- Upper latitude arc -->
+  <path d="M44 74 Q100 62 156 74" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8"/>
+  <!-- Lower latitude arc -->
+  <path d="M44 126 Q100 138 156 126" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8"/>
+  <!-- Vertical line through globe -->
+  <line x1="100" y1="38" x2="100" y2="162" stroke="rgba(255,255,255,0.3)" stroke-width="1.8"/>
+
+  <!-- Center pin -->
+  <circle cx="100" cy="100" r="9" fill="white" opacity="0.95"/>
+  <circle cx="100" cy="100" r="4" fill="#6C63FF"/>
+</svg>

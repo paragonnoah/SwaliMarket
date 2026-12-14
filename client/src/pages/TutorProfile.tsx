@@ -18,7 +18,7 @@ export default function TutorProfile() {
   }>({
     bio: "",
     yearsOfExperience: 0,
-    languages: ["Swahili"],
+    languages: ["Language"],
   });
 
   const getTutorProfileQuery = trpc.user.getTutorProfile.useQuery();
@@ -91,7 +91,7 @@ export default function TutorProfile() {
 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <p className="text-sm text-blue-600 mb-1">Hourly Rate</p>
-            <p className="text-3xl font-bold text-blue-900">KSh 100/hour</p>
+            <p className="text-3xl font-bold text-blue-900">$20/hour</p>
             <p className="text-xs text-blue-600 mt-2">Fixed rate across the platform</p>
           </div>
 
